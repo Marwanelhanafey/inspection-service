@@ -19,7 +19,7 @@ def test_train_runs_and_logs_to_mlflow(fake_mvtec, tmp_path):
         trainer=TrainerConfig(accelerator="cpu", results_dir=str(tmp_path / "results")),
         mlflow=MlflowConfig(tracking_uri=tracking, experiment="smoke"),
     )
-    metrics = run(cfg)
+    metrics = run(cfg, models_dir=tmp_path / "models", reports_dir=tmp_path / "reports")
 
     assert "test_image_AUROC" in metrics
     assert 0.0 <= metrics["test_image_AUROC"] <= 1.0
@@ -29,3 +29,7 @@ def test_train_runs_and_logs_to_mlflow(fake_mvtec, tmp_path):
     assert len(runs) == 1
     assert runs.iloc[0]["params.data.category"] == "toy"
     assert "metrics.test_image_AUROC" in runs.columns
+
+    model_file = tmp_path / "models" / "toy" / "export" / "weights" / "torch" / "model.pt"
+    assert model_file.exists()
+    assert runs.iloc[0]["tags.model_file"] == str(model_file)

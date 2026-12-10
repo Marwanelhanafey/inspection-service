@@ -14,6 +14,7 @@ uv run python scripts/download_data.py        # ~1 GB: bottle, carpet, metal_nut
 uv run python scripts/make_splits.py          # writes splits/mvtec_ad_splits.csv
 uv run pytest
 uv run python scripts/train.py --config configs/patchcore_bottle.yaml
+uv run python scripts/train_all.py            # all 3 categories -> reports/results.md
 uv run mlflow ui --backend-store-uri sqlite:///mlflow.db    # http://127.0.0.1:5000
 ```
 
@@ -48,3 +49,13 @@ defective ones. `scripts/make_splits.py` splits each category's `test/` folder i
 - saved as `splits/mvtec_ad_splits.csv` with **relative paths**, committed to git.
 
 Thresholds and hyper-parameters are tuned on `val` only. Final numbers are reported once on `test`.
+
+## Results
+
+Filled in by `scripts/train_all.py` (see `reports/results.md`). All numbers are on the
+held-out **test** split; the threshold was chosen on **val**.
+
+_Pending the first full run._
+
+Worst false positives and false negatives per category are saved to `reports/errors/`
+(git-ignored, because they contain MVTec images) and logged to MLflow under `errors/`.

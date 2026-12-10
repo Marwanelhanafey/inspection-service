@@ -24,3 +24,4 @@ wheels/
 /results/
 /mlflow.db
 /mlartifacts/
+/reports/errors/
