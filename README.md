@@ -59,3 +59,33 @@ _Pending the first full run._
 
 Worst false positives and false negatives per category are saved to `reports/errors/`
 (git-ignored, because they contain MVTec images) and logged to MLflow under `errors/`.
+
+## Service
+
+FastAPI app with two endpoints:
+
+| Endpoint | Returns |
+| --- | --- |
+| `GET /health` | `status`, `model_loaded`, `model_file` |
+| `POST /predict` (multipart `file`) | `anomaly_score` (0–1), `is_anomalous`, `threshold` (0.5), `heatmap_png_base64`, `inference_ms` |
+
+```bash
+# local
+MODEL_PATH=models/bottle/export/weights/torch/model.pt \
+    uv run uvicorn inspection.service.app:app --port 8000
+curl -F file=@data/mvtec_ad/bottle/test/broken_large/000.png localhost:8000/predict
+
+# Docker (CPU-only torch, no training tools, non-root; the model is mounted, not baked in)
+docker build -t inspection-service .
+docker run -p 8000:8000 \
+    -v "$PWD/models/bottle/export/weights/torch:/app/models:ro" inspection-service
+```
+
+Scores are normalised by anomalib so that the threshold chosen on the val split maps to 0.5.
+
+## Latency
+
+`scripts/benchmark_latency.py` measures the model call on CPU and writes `reports/latency.md`
+with p50/p95 **and** the conditions (CPU, threads, image size, runs).
+
+_Pending the first measurement._

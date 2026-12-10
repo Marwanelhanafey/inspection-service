@@ -23,8 +23,7 @@ def _mask(path: Path, size: int) -> None:
     Image.fromarray(m).save(path)
 
 
-@pytest.fixture
-def fake_mvtec(tmp_path: Path) -> tuple[Path, Path]:
+def make_fake_mvtec(tmp_path: Path) -> tuple[Path, Path]:
     """A tiny MVTec-shaped dataset: category 'toy', 8 train good, 6 test good, 6 test 'scratch'.
 
     Returns (data_root, split_file).
@@ -44,3 +43,29 @@ def fake_mvtec(tmp_path: Path) -> tuple[Path, Path]:
     rows = build_rows("toy", list_test_images(root, "toy"), 0.5, 42)
     write_split_csv(rows, split_file)
     return root, split_file
+
+
+@pytest.fixture
+def fake_mvtec(tmp_path: Path) -> tuple[Path, Path]:
+    return make_fake_mvtec(tmp_path)
+
+
+@pytest.fixture(scope="session")
+def exported_model(tmp_path_factory) -> tuple[Path, Path]:
+    """Train + export a tiny untrained-backbone PatchCore once per test session.
+
+    Returns (model_file, data_root).
+    """
+    from inspection.config import DataConfig, MlflowConfig, ModelConfig, TrainConfig, TrainerConfig
+    from inspection.train import run
+
+    base = tmp_path_factory.mktemp("exported")
+    root, split_file = make_fake_mvtec(base)
+    cfg = TrainConfig(
+        data=DataConfig(root=root, category="toy", split_file=split_file, num_workers=0),
+        model=ModelConfig(backbone="resnet18", pre_trained=False, image_size=64),
+        trainer=TrainerConfig(accelerator="cpu", results_dir=str(base / "results")),
+        mlflow=MlflowConfig(tracking_uri=f"sqlite:///{base / 'mlflow.db'}", experiment="fixture"),
+    )
+    run(cfg, models_dir=base / "models", reports_dir=base / "reports")
+    return base / "models" / "toy" / "export" / "weights" / "torch" / "model.pt", root
