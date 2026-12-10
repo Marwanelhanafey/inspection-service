@@ -31,4 +31,4 @@ ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1
 
 USER appuser
-CMD ["ml-project-template"]
+CMD ["inspection"]

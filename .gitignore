@@ -18,6 +18,6 @@ wheels/
 .coverage
 
 # ML artifacts (never commit data, runs or model files)
-data/
-mlruns/
-models/
+/data/
+/mlruns/
+/models/

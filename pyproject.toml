@@ -1,7 +1,7 @@
 [project]
-name = "ml-project-template"
+name = "inspection-service"
 version = "0.1.0"
-description = "Reusable template for Python ML projects: uv, ruff, pytest, pre-commit, CI, Docker"
+description = "Visual quality inspection service: anomaly detection on MVTec AD, served as an API"
 readme = "README.md"
 authors = [
     { name = "Marwan Elhanafy" }
@@ -10,7 +10,10 @@ requires-python = ">=3.11"
 dependencies = []
 
 [project.scripts]
-ml-project-template = "ml_project_template:main"
+inspection = "inspection:main"
+
+[tool.uv.build-backend]
+module-name = "inspection"
 
 [build-system]
 requires = ["uv_build>=0.11.32,<0.12.0"]
