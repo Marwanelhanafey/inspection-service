@@ -1,5 +1,5 @@
-import ml_project_template
+import inspection
 
 
 def test_package_imports():
-    assert ml_project_template.__name__ == "ml_project_template"
+    assert inspection.__name__ == "inspection"
