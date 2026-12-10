@@ -10,11 +10,13 @@ from pathlib import Path
 
 import mlflow
 import torch
+from anomalib.deploy import ExportType
 from anomalib.engine import Engine
 from anomalib.models import Patchcore
 from lightning.pytorch import seed_everything
 from torch.utils.data import DataLoader
 
+from inspection.analysis import collect_predictions, save_worst_cases
 from inspection.config import TrainConfig
 from inspection.data.mvtec import build_datasets
 
@@ -33,7 +35,13 @@ def file_sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()[:12]
 
 
-def run(cfg: TrainConfig, config_path: Path | None = None) -> dict[str, float]:
+def run(
+    cfg: TrainConfig,
+    config_path: Path | None = None,
+    models_dir: Path = Path("models"),
+    reports_dir: Path = Path("reports"),
+) -> dict[str, float]:
+    """Fit, test, export and analyse one category. Returns the logged metrics."""
     seed_everything(cfg.seed, workers=True)
     d, m = cfg.data, cfg.model
 
@@ -88,10 +96,20 @@ def run(cfg: TrainConfig, config_path: Path | None = None) -> dict[str, float]:
         )
         fit_seconds = time.perf_counter() - t0
 
-        results = engine.test(
-            model, dataloaders=loader(test_ds, d.eval_batch_size, shuffle=False), verbose=True
-        )[0]
+        test_loader = loader(test_ds, d.eval_batch_size, shuffle=False)
+        results = engine.test(model, dataloaders=test_loader, verbose=True)[0]
         metrics = {f"test_{k}": float(v) for k, v in results.items()}
         metrics["fit_seconds"] = fit_seconds
         mlflow.log_metrics(metrics)
+
+        # Export for serving: one file with weights, memory bank, pre- and post-processing.
+        model_file = engine.export(
+            model, ExportType.TORCH, export_root=models_dir / d.category / "export"
+        )
+        mlflow.set_tag("model_file", str(model_file))
+
+        # Error analysis: the worst false positives and false negatives on the test split.
+        preds = collect_predictions(engine.predict(model, dataloaders=test_loader))
+        for fig in save_worst_cases(preds, reports_dir / "errors" / d.category, k=5):
+            mlflow.log_artifact(str(fig), artifact_path="errors")
     return metrics
