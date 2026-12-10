@@ -13,12 +13,12 @@ WORKDIR /app
 # Dependencies first: this layer is cached until uv.lock changes
 COPY pyproject.toml uv.lock .python-version README.md ./
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --locked --no-dev --extra cpu --no-install-project
+    uv sync --locked --no-default-groups --extra cpu --no-install-project
 
 # Then the project code itself (non-editable, so the venv is self-contained)
 COPY src ./src
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --locked --no-dev --extra cpu --no-editable
+    uv sync --locked --no-default-groups --extra cpu --no-editable
 
 # ---- Stage 2: runtime (only Python + the venv, no uv, no build tools) ----
 FROM python:3.11-slim AS runtime
@@ -28,7 +28,11 @@ WORKDIR /app
 COPY --from=builder --chown=appuser:appuser /app/.venv /app/.venv
 
 ENV PATH="/app/.venv/bin:$PATH" \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    MODEL_PATH=/app/models/model.pt
 
+# The model is not baked into the image: mount it at run time, e.g.
+#   docker run -p 8000:8000 -v "$PWD/models/bottle/export/weights/torch:/app/models:ro" inspection-service
 USER appuser
-CMD ["inspection"]
+EXPOSE 8000
+CMD ["uvicorn", "inspection.service.app:app", "--host", "0.0.0.0", "--port", "8000"]

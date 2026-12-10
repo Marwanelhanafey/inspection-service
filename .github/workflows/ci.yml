@@ -37,5 +37,12 @@ jobs:
       - name: Build image
         run: docker build -t inspection-service:ci .
 
-      - name: Smoke-test image
-        run: docker run --rm inspection-service:ci
+      - name: Smoke-test image (API starts and answers /health)
+        run: |
+          docker run -d --name api -p 8000:8000 inspection-service:ci
+          for i in $(seq 1 30); do
+            curl -fsS localhost:8000/health && exit 0
+            sleep 2
+          done
+          docker logs api
+          exit 1
