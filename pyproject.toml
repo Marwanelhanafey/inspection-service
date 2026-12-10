@@ -7,10 +7,47 @@ authors = [
     { name = "Marwan Elhanafy" }
 ]
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    # anomalib 2.x changes APIs between minor versions: pin the minor, allow patches.
+    "anomalib==2.7.*",
+    "mlflow>=3.15",
+    "pyyaml>=6.0",
+]
+
+# Torch comes in two builds. Pick exactly one:
+#   uv sync --extra cu126   (laptop, NVIDIA GPU, training)
+#   uv sync --extra cpu     (CI, Docker, serving)
+[project.optional-dependencies]
+cpu = ["torch>=2.10,<2.12", "torchvision>=0.25"]
+cu126 = ["torch>=2.10,<2.12", "torchvision>=0.25"]
 
 [project.scripts]
 inspection = "inspection:main"
+
+[tool.uv]
+# The two torch builds can never be installed together.
+conflicts = [[{ extra = "cpu" }, { extra = "cu126" }]]
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cpu", extra = "cpu" },
+    { index = "pytorch-cu126", extra = "cu126" },
+]
+torchvision = [
+    { index = "pytorch-cpu", extra = "cpu" },
+    { index = "pytorch-cu126", extra = "cu126" },
+]
+
+# explicit = true: only torch/torchvision come from these indexes, everything else from PyPI.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
 
 [tool.uv.build-backend]
 module-name = "inspection"

@@ -21,3 +21,6 @@ wheels/
 /data/
 /mlruns/
 /models/
+/results/
+/mlflow.db
+/mlartifacts/

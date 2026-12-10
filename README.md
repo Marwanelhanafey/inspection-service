@@ -9,11 +9,23 @@ serves predictions with a heatmap through an API.
 ## Quick start
 
 ```bash
-uv sync                                       # install exactly what uv.lock pins
+uv sync --extra cu126                         # laptop with NVIDIA GPU (use --extra cpu without one)
 uv run python scripts/download_data.py        # ~1 GB: bottle, carpet, metal_nut -> data/mvtec_ad/
 uv run python scripts/make_splits.py          # writes splits/mvtec_ad_splits.csv
 uv run pytest
+uv run python scripts/train.py --config configs/patchcore_bottle.yaml
+uv run mlflow ui --backend-store-uri sqlite:///mlflow.db    # http://127.0.0.1:5000
 ```
+
+## Training
+
+- **Model:** PatchCore from [anomalib](https://github.com/open-edge-platform/anomalib), pinned to 2.7.x.
+- **Config:** `configs/patchcore_bottle.yaml`. Every value is logged to MLflow as a param,
+  together with the git commit, the split-file hash, the torch version and the device.
+- **Data flow:** `train/` good images build the memory bank. The **val** split picks the
+  anomaly-score threshold. The **test** split is scored once, and those numbers are reported.
+- **Two torch builds:** `--extra cu126` for GPU training on the laptop, `--extra cpu` for CI,
+  Docker and serving. They are declared as conflicting, so uv never mixes them.
 
 ## Data
 

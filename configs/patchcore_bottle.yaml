@@ -1,0 +1,29 @@
+# PatchCore baseline on one MVTec AD category.
+# Every value here is logged to MLflow, so a run can always be reproduced from its params.
+
+seed: 42
+
+data:
+  root: data/mvtec_ad              # where scripts/download_data.py put the images
+  category: bottle
+  split_file: splits/mvtec_ad_splits.csv   # OUR val/test split, not anomalib's built-in one
+  train_batch_size: 32
+  eval_batch_size: 32
+  num_workers: 4
+
+model:
+  backbone: wide_resnet50_2        # ImageNet-pretrained CNN, frozen (never trained)
+  layers: [layer2, layer3]         # mid-level features: local texture + some context
+  pre_trained: true
+  coreset_sampling_ratio: 0.1      # keep 10 % of patch features in the memory bank
+  num_neighbors: 9
+  image_size: 256
+
+trainer:
+  accelerator: auto                # GPU on the laptop, CPU in CI
+  devices: 1
+  results_dir: results             # anomalib checkpoints, git-ignored
+
+mlflow:
+  tracking_uri: sqlite:///mlflow.db   # local SQLite file, git-ignored; artifacts go to mlruns/
+  experiment: patchcore-baseline

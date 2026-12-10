@@ -13,12 +13,12 @@ WORKDIR /app
 # Dependencies first: this layer is cached until uv.lock changes
 COPY pyproject.toml uv.lock .python-version README.md ./
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --locked --no-dev --no-install-project
+    uv sync --locked --no-dev --extra cpu --no-install-project
 
 # Then the project code itself (non-editable, so the venv is self-contained)
 COPY src ./src
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --locked --no-dev --no-editable
+    uv sync --locked --no-dev --extra cpu --no-editable
 
 # ---- Stage 2: runtime (only Python + the venv, no uv, no build tools) ----
 FROM python:3.11-slim AS runtime
